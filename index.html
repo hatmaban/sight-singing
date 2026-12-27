@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sight singing</title>
+<meta name="description" content="A beginner ear and voice trainer for reading treble clef in C major. Three tabs: hear and sing the scale, name notes on the staff, and sing short melodies at first sight with a count-in. With a microphone it shows your voice as a dot on the staff and marks each note in tune, low or high. Dark, warm screen with one amber accent. Also known as a solfege, do re mi or note reading practice app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15100d">
+<style>
+:root{color-scheme:dark;--bg:#15100d;--panel:#231b16;--raise:#33271f;--line:#8d7d6f;--ink:#f6ecdf;--soft:#c0b0a0;--amber:#f2a13c;--on:#201204;--good:#6fce8a;--miss:#ff8b73}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+header{display:flex;align-items:center;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 6px max(16px,env(safe-area-inset-left));width:100%;max-width:1000px;margin:auto;flex:none;margin-block:0}
+h1{font-size:19px;font-weight:700;margin:0 auto 0 0;letter-spacing:-.01em}
+main{flex:1;overflow-y:auto;width:100%}
+section{max-width:1000px;min-height:100%;margin:auto;padding:4px 16px 18px;display:flex;flex-direction:column;gap:12px}
+button,select{font:inherit;color:inherit;border:0;border-radius:14px;min-height:46px;background:var(--raise);padding:0 16px;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.main{background:var(--amber);color:var(--on);font-weight:700;min-height:58px;font-size:18px;position:sticky;bottom:10px;z-index:1;box-shadow:0 0 0 6px var(--bg)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.sheet{background:var(--panel);border-radius:22px;padding:8px 10px;flex:1;display:flex;flex-direction:column;justify-content:center}
+svg{display:block;width:100%;overflow:visible;touch-action:manipulation}
+.say{text-align:center;min-height:86px;display:flex;flex-direction:column;justify-content:center}
+.say b{font-size:36px;line-height:1.1;letter-spacing:-.02em}
+.say span{color:var(--soft)}
+.good b{color:var(--good)}.miss b{color:var(--miss)}.now b{color:var(--amber)}
+.seg{display:flex;background:var(--panel);border-radius:14px;padding:3px}
+.seg button{flex:1;background:none;min-height:44px;padding:0 6px;border-radius:11px;color:var(--soft);font-size:15px}
+.seg [aria-pressed=true]{background:var(--raise);color:var(--ink)}
+label.tempo{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:15px;min-height:44px}
+input[type=range]{flex:1;accent-color:var(--amber);height:44px;margin:0}
+output{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600;min-width:62px;text-align:right}
+#mic{min-height:44px;font-size:15px;padding:0 14px}
+#mic[aria-pressed=true]{background:var(--good);color:#08210f}
+#note{margin:0 auto;max-width:968px;width:calc(100% - 32px);background:var(--raise);border-radius:14px;padding:10px 14px;font-size:15px;display:flex;gap:10px;align-items:center;flex:none}
+#note p{margin:0;flex:1}#note button{background:none;padding:0 6px;min-height:44px}
+#keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+#keys button{padding:0;min-height:68px;font-size:20px}
+#keys .good{background:var(--good);color:#08210f}#keys .miss{background:var(--miss);color:#2b0a03}
+.stats{display:flex;justify-content:space-between;color:var(--soft);font-size:15px;min-height:44px;align-items:center}
+.stats b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+select{width:100%;appearance:none;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23c0b0a0' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 16px center;padding-right:40px;font-size:16px}
+#dots{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:14px;justify-content:center}
+#dots i{width:9px;height:9px;border-radius:9px;background:var(--raise)}#dots i.on{background:var(--amber)}#dots span{margin-left:6px}
+nav{flex:none;background:var(--panel);display:flex;justify-content:center;padding:4px 8px max(6px,env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:200px;background:none;color:var(--soft);min-height:54px;font-size:16px;border-radius:12px}
+nav [aria-selected=true]{color:var(--amber)}
+g[role=button]{cursor:pointer}
+g[role=button]:focus{outline:none}g[role=button]:focus-visible .hit{stroke:var(--amber);stroke-width:2}
+svg text{font-family:inherit;text-anchor:middle;font-weight:600}
+@media(max-height:640px){.say{min-height:62px}.say b{font-size:28px}#keys button{min-height:52px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sight singing</h1>
+  <button id="mic" aria-pressed="false">Use mic</button>
+</header>
+<div id="note" role="status" hidden><p></p><button aria-label="Dismiss">Close</button></div>
+
+<main>
+<section id="p-scale" role="tabpanel" aria-labelledby="t-scale">
+  <div class="sheet"><svg id="s-scale" role="group" aria-label="C major scale on the treble staff"></svg></div>
+  <div class="say" id="y-scale" aria-live="polite"><b></b><span></span></div>
+  <div class="seg names" role="group" aria-label="Note names"></div>
+  <label class="tempo">Speed <input type="range" class="bpm" id="bpm1" min="40" max="120" step="5"><output></output></label>
+  <button class="main" id="b-scale">Play the scale</button>
+</section>
+
+<section id="p-read" role="tabpanel" aria-labelledby="t-read" hidden>
+  <div class="stats"><span>In a row <b id="streak">0</b></span><span>Best <b id="best">0</b></span></div>
+  <div class="sheet"><svg id="s-read" role="img" aria-label="One note on the treble staff"></svg></div>
+  <div class="say" id="y-read" aria-live="polite"><b></b><span></span></div>
+  <div class="seg names" role="group" aria-label="Note names"></div>
+  <div id="keys" role="group" aria-label="Answers"></div>
+</section>
+
+<section id="p-sing" role="tabpanel" aria-labelledby="t-sing" hidden>
+  <select id="level" aria-label="Level"></select>
+  <div class="sheet"><svg id="s-sing" role="img" aria-label="Melody to sing"></svg></div>
+  <div class="say" id="y-sing" aria-live="polite"><b></b><span></span></div>
+  <div id="rate" class="row" hidden><button id="r-no">Not yet</button><button id="r-yes">I got it</button></div>
+  <div id="dots"></div>
+  <div class="seg" id="pace" role="group" aria-label="Pace" hidden><button data-v="wait">Wait for me</button><button data-v="beat">Keep the beat</button></div>
+  <div class="row"><button id="b-do">Hear Do</button><button id="b-hear">Hear it</button><button id="b-new">New</button></div>
+  <div class="row"><button id="b-hint" aria-pressed="false" style="flex:0 0 auto">Show names</button><label class="tempo"><input type="range" class="bpm" id="bpm2" min="40" max="120" step="5" aria-label="Speed"><output></output></label></div>
+  <button class="main" id="b-sing">Sing it</button>
+</section>
+</main>
+
+<nav role="tablist" aria-label="Practice">
+  <button role="tab" id="t-scale" aria-controls="p-scale">Scale</button>
+  <button role="tab" id="t-read" aria-controls="p-read">Read</button>
+  <button role="tab" id="t-sing" aria-controls="p-sing">Sing</button>
+</nav>
+
+<script>
+{
+const $=i=>document.getElementById(i), all=q=>[...document.querySelectorAll(q)], rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- Music facts. A "degree" is 0 for middle C up to 7 for the C above. ---------- */
+const MIDI=[60,62,64,65,67,69,71,72];
+const NAMES={solfege:['Do','Re','Mi','Fa','Sol','La','Ti','Do'],letters:['C','D','E','F','G','A','B','C'],numbers:['1','2','3','4','5','6','7','1']};
+const WHERE=['On its own short line below the staff','Hanging just under the bottom line','On the bottom line','In the bottom space','On the second line, where the clef curls','In the second space','On the middle line','In the third space'];
+const LEVELS=[
+  {name:'Do Re Mi, by step',top:2,bars:2},
+  {name:'Do to Sol, by step',top:4,bars:4},
+  {name:'Whole scale, by step',top:7,bars:4},
+  {name:'Do Mi Sol skips',top:4,bars:4,chord:1},
+  {name:'Whole scale with skips',top:7,bars:4,chord:1,thirds:1}];
+const BARS=[[1,1,1,1],[2,1,1],[1,1,2],[2,2]], LAST=[[1,1,2],[2,2],[4]], GOAL=5;
+
+/* ---------- Saved settings ---------- */
+const KEY='sight-singing-1';
+let S={tab:'scale',names:'solfege',bpm:70,level:0,pace:'wait',hint:false,best:0,clean:[0,0,0,0,0],miss:[0,0,0,0,0,0,0,0],tune:null};
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const nm=(d,k=S.names)=>NAMES[k][d];
+const say=(id,t,s='',c='')=>{const e=$('y-'+id);e.className='say '+c;e.children[0].textContent=t;e.children[1].textContent=s};
+
+/* ---------- Drawing. Glyph outlines are from Bravura (SIL Open Font License), 1 unit = 1 staff space. ---------- */
+const G={clef:'M1.504 -1.66C1.496 -1.708 1.504 -1.712 1.528 -1.736C1.592 -1.796 1.676 -1.88 1.752 -1.964C2.088 -2.332 2.288 -2.808 2.288 -3.26C2.288 -3.608 2.192 -3.952 2.028 -4.192C1.968 -4.28 1.864 -4.392 1.82 -4.392C1.764 -4.392 1.64 -4.288 1.56 -4.2C1.264 -3.872 1.168 -3.372 1.168 -2.956C1.168 -2.724 1.196 -2.464 1.224 -2.3C1.232 -2.252 1.236 -2.244 1.188 -2.204C0.932 -1.992 0.656 -1.748 0.448 -1.492C0.172 -1.148 0 -0.776 0 -0.348C0 0.348 0.476 1.008 1.456 1.008C1.548 1.008 1.652 1 1.732 0.984C1.776 0.976 1.784 0.972 1.792 1.02C1.84 1.288 1.9 1.636 1.9 1.824C1.9 2.416 1.5 2.488 1.264 2.488C1.048 2.488 0.944 2.424 0.944 2.372C0.944 2.344 0.98 2.332 1.072 2.304C1.196 2.268 1.34 2.16 1.34 1.928C1.34 1.708 1.2 1.52 0.956 1.52C0.688 1.52 0.528 1.732 0.528 1.98C0.528 2.24 0.684 2.632 1.288 2.632C1.556 2.632 2.076 2.512 2.076 1.832C2.076 1.604 2.004 1.224 1.96 0.976C1.952 0.928 1.956 0.932 2.012 0.908C2.416 0.748 2.684 0.408 2.684 -0.044C2.684 -0.556 2.308 -1.008 1.72 -1.008C1.616 -1.008 1.616 -1.008 1.604 -1.08ZM1.88 -3.772C2.012 -3.772 2.12 -3.664 2.12 -3.444C2.12 -3.168 1.988 -2.912 1.676 -2.6C1.612 -2.536 1.516 -2.444 1.424 -2.364C1.396 -2.34 1.38 -2.344 1.372 -2.396C1.356 -2.5 1.348 -2.636 1.348 -2.764C1.348 -3.388 1.636 -3.772 1.88 -3.772ZM1.444 -1.048C1.456 -0.972 1.456 -0.976 1.384 -0.952C1.032 -0.832 0.804 -0.516 0.804 -0.176C0.804 0.184 0.992 0.44 1.264 0.532C1.296 0.544 1.344 0.556 1.372 0.556C1.404 0.556 1.42 0.536 1.42 0.512C1.42 0.484 1.388 0.472 1.36 0.46C1.192 0.388 1.072 0.216 1.072 0.032C1.072 -0.196 1.228 -0.368 1.472 -0.436C1.536 -0.452 1.544 -0.448 1.552 -0.404L1.752 0.788C1.76 0.832 1.756 0.832 1.696 0.844C1.632 0.856 1.552 0.864 1.472 0.864C0.772 0.864 0.32 0.476 0.32 -0.08C0.32 -0.316 0.36 -0.632 0.692 -1.008C0.932 -1.276 1.116 -1.424 1.304 -1.576C1.344 -1.608 1.352 -1.604 1.36 -1.56ZM1.72 -0.412C1.712 -0.46 1.716 -0.472 1.764 -0.468C2.088 -0.44 2.356 -0.168 2.356 0.184C2.356 0.436 2.204 0.64 1.98 0.752C1.932 0.776 1.924 0.776 1.916 0.728Z',4:'M0.864 -0.5C0.332 -0.5 0 -0.28 0 -0.008C0 0.26 0.228 0.5 0.824 0.5C1.48 0.5 1.688 0.272 1.688 -0.008C1.688 -0.292 1.236 -0.5 0.864 -0.5ZM0.444 -0.252C0.488 -0.392 0.636 -0.412 0.76 -0.412C1.036 -0.412 1.256 -0.116 1.256 0.124C1.256 0.152 1.252 0.176 1.248 0.2C1.228 0.3 1.172 0.368 1.072 0.392C1.032 0.404 0.988 0.408 0.948 0.408C0.912 0.408 0.88 0.404 0.844 0.392C0.776 0.372 0.712 0.336 0.656 0.288C0.624 0.26 0.596 0.232 0.572 0.2C0.492 0.108 0.432 -0.028 0.432 -0.156C0.432 -0.188 0.436 -0.22 0.444 -0.252Z',2:'M0.388 0.5C1.048 0.5 1.18 -0.036 1.18 -0.168C1.18 -0.372 1.016 -0.5 0.784 -0.5C0.188 -0.5 0 -0.04 0 0.168C0 0.38 0.168 0.5 0.388 0.5ZM0.692 0.184C0.512 0.304 0.388 0.348 0.3 0.348C0.216 0.348 0.168 0.304 0.14 0.256C0.128 0.232 0.116 0.204 0.116 0.176C0.116 0.088 0.204 -0.02 0.48 -0.18C0.68 -0.296 0.804 -0.336 0.884 -0.336C0.96 -0.336 1.004 -0.3 1.032 -0.252C1.044 -0.228 1.056 -0.204 1.056 -0.176C1.056 -0.096 0.972 0 0.692 0.184Z',1:'M0.388 0.5C0.744 0.5 1.18 0.172 1.18 -0.168C1.18 -0.372 1.02 -0.5 0.792 -0.5C0.352 -0.5 0 -0.176 0 0.168C0 0.376 0.172 0.5 0.388 0.5Z',time:'M1.448 0.296V-0.56C1.448 -0.592 1.444 -0.628 1.4 -0.628C1.364 -0.628 1.344 -0.62 1.32 -0.592L0.94 -0.132C0.924 -0.112 0.904 -0.088 0.904 -0.04V0.296H0.364C0.684 0.024 1.324 -0.884 1.336 -0.928C1.336 -0.936 1.34 -0.94 1.34 -0.948C1.34 -0.98 1.312 -1.004 1.28 -1.004C1.244 -1.004 1.08 -0.996 1.008 -0.996C0.936 -0.996 0.756 -1.004 0.724 -1.004C0.688 -1.004 0.632 -0.992 0.632 -0.928C0.632 -0.432 0.24 0.124 0.12 0.292L0.096 0.324C0.096 0.328 0.092 0.332 0.092 0.336C0.084 0.352 0.08 0.368 0.08 0.38C0.08 0.42 0.112 0.448 0.16 0.448H0.904V0.7C0.904 0.808 0.816 0.84 0.744 0.84C0.68 0.84 0.652 0.876 0.652 0.916C0.652 0.956 0.668 1 0.728 1H1.58C1.62 1 1.66 0.972 1.66 0.916C1.66 0.86 1.612 0.836 1.572 0.836C1.532 0.836 1.448 0.812 1.448 0.684V0.448H1.74C1.78 0.448 1.8 0.42 1.8 0.372C1.8 0.324 1.784 0.296 1.74 0.296Z'};
+/* Draws notes [{d,len,col,label,mark}] on staves; returns where things are, for the live voice dot. */
+function staff(svg,notes,o={}){
+  const W=svg.clientWidth; if(!W) return null;
+  const per=o.bars?(W>=700?4:2):99, rows=o.bars?Math.ceil(o.bars/per):1;
+  const s=o.big?Math.min(19,W/17):Math.max(9.5,Math.min(o.bars?13:15,W/34)), up=s*(o.bars?2.6:3.4), H=s*(o.bars?11.6:12.4);
+  const L=2, R=W-2; let h='', beat=0, pos=[];
+  for(let r=0;r<rows;r++){
+    const b=r*H+up+4*s;
+    for(let i=0;i<5;i++) h+=`<path d="M${L} ${b-i*s}H${R}" stroke="var(--line)" stroke-width="1.2"/>`;
+    h+=`<path d="${G.clef}" transform="translate(${L+s*.6} ${b-s})scale(${s})" fill="var(--soft)"/>`;
+    if(o.bars&&!r) for(const y of[1,3]) h+=`<path d="${G.time}" transform="translate(${L+s*3.9} ${b-y*s})scale(${s})" fill="var(--soft)"/>`;
+    if(o.bars){
+      const x0=L+s*(r?4:6.4), bw=(R-x0)/Math.min(per,o.bars);
+      for(let k=1;k<=Math.min(per,o.bars-r*per);k++){
+        const x=x0+bw*k, end=r*per+k===o.bars;
+        if(end) h+=`<path d="M${x-s*.75} ${b}V${b-4*s}" stroke="var(--line)" stroke-width="1.4"/><path d="M${x-s*.2} ${b}V${b-4*s}" stroke="var(--line)" stroke-width="${s*.4}"/>`;
+        else h+=`<path d="M${x} ${b}V${b-4*s}" stroke="var(--line)" stroke-width="1.4"/>`;
+      }
+    }
+  }
+  notes.forEach((n,i)=>{
+    let x,r=0;
+    if(o.bars){
+      const bar=Math.floor(beat/4); r=Math.floor(bar/per);
+      const x0=L+s*(r?4:6.4), bw=(R-x0)/Math.min(per,o.bars);
+      x=x0+bw*(bar%per)+s*1.35+(bw-s*1.6)*(beat%4)/4; beat+=n.len;
+    }else if(o.big) x=W*.56;
+    else{const x0=L+s*4.6,g=(R-x0)/notes.length;x=x0+g*(i+.5)}
+    const b=r*H+up+4*s, y=b-(n.d-2)*s/2, w=n.len===4?1.69:1.18, c=n.col||'var(--ink)';
+    let e='';
+    if(o.tap) e+=`<rect class="hit" x="${x-(R-L-s*4.6)/16}" y="${b-6*s}" width="${(R-L-s*4.6)/8}" height="${s*11}" rx="10" fill="transparent"/>`;
+    if(n.d===0) e+=`<path d="M${x-s*1.05} ${y}h${s*2.1}" stroke="${n.col||'var(--line)'}" stroke-width="1.6"/>`;
+    e+=`<path d="${G[n.len]}" transform="translate(${x-w*s/2} ${y})scale(${s})" fill="${c}"/>`;
+    if(n.len<4) e+=n.d<6?`<path d="M${x+s*.53} ${y-s*.15}v${-s*3.3}" stroke="${c}" stroke-width="${s*.13}"/>`:`<path d="M${x-s*.53} ${y+s*.15}v${s*3.3}" stroke="${c}" stroke-width="${s*.13}"/>`;
+    const f=Math.max(13,Math.min(17,s*1.25));
+    if(n.label) e+=`<text x="${x}" y="${b+s*3.1+f*.4}" font-size="${f}" fill="${n.col||'var(--soft)'}">${n.label}</text>`;
+    if(n.mark) e+=`<text x="${x}" y="${b+s*3.1+f*(n.label?1.6:.4)}" font-size="13" fill="${c}">${n.mark}</text>`;
+    h+=o.tap?`<g role="button" tabindex="0" data-d="${n.d}" aria-label="${nm(n.d)}, ${NAMES.letters[n.d]}. ${WHERE[n.d]}">${e}</g>`:e;
+    pos.push({x,b,s});
+  });
+  if(o.half) for(const i of[2,6]){const a=pos[i].x,z=pos[i+1].x,y=pos[i].b+s*4.9;h+=`<path d="M${a} ${y}q${(z-a)/2} ${s*.9} ${z-a} 0" fill="none" stroke="var(--line)" stroke-width="1.5"/><text x="${(a+z)/2}" y="${y+s*.6+15}" font-size="13" fill="var(--soft)">half step</text>`}
+  h+=`<circle class="v" r="${s*.42}" fill="var(--amber)" stroke="var(--bg)" stroke-width="2" visibility="hidden"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H*rows}`);svg.setAttribute('height',H*rows);svg.innerHTML=h;
+  return pos;
+}
+/* Pitch to height on the staff, sliding smoothly between notes */
+function heightOf(m){
+  let k=0; const ext=[57,59,...MIDI,74,76]; m=Math.max(57,Math.min(75.99,m));
+  while(m>=ext[k+1])k++; return k-2+(m-ext[k])/(ext[k+1]-ext[k]);
+}
+function dot(svg,p,m,ok){
+  const c=svg.querySelector('.v'); if(!c) return;
+  if(m==null||!p) return c.setAttribute('visibility','hidden');
+  c.setAttribute('visibility','visible');c.setAttribute('cx',p.x);c.setAttribute('cy',p.b-(heightOf(m)-2)*p.s/2);c.setAttribute('fill',ok?'var(--good)':'var(--amber)');
+}
+
+/* ---------- Sound ---------- */
+let ac,out,live=[],quietUntil=0;
+function audio(){
+  if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    out=ac.createDynamicsCompressor();out.connect(ac.destination);
+  }
+  try{if(navigator.audioSession)navigator.audioSession.type=mic?'play-and-record':'playback'}catch{}
+  if(ac.state!=='running')ac.resume();
+  return ac;
+}
+function voice(f,t,len,type,vol){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(vol*.35,t+Math.max(.05,len*.8));g.gain.linearRampToValueAtTime(0,t+len);
+  o.connect(g).connect(out);o.start(t);o.stop(t+len+.02);live.push(o);o.onended=()=>live=live.filter(x=>x!==o);
+}
+function tone(d,t,len){
+  const f=440*2**((MIDI[d]-69)/12);
+  voice(f,t,len,'triangle',.42);voice(f*2,t,len*.7,'sine',.1);voice(f*3,t,len*.4,'sine',.04);
+  quietUntil=Math.max(quietUntil,t+len+.12);
+}
+const click=(t,hi)=>voice(hi?1800:1300,t,.035,'sine',hi?.3:.18);
+function hush(){for(const o of live)try{o.stop()}catch{}live=[];quietUntil=0}
+
+/* ---------- One thing plays at a time. job.tick runs every frame with the audio clock. ---------- */
+let job=null,mic=null;
+function stop(){const j=job;job=null;hush();if(j&&j.end)j.end();idle()}
+function run(j){if(job)stop();job=j;loop()}
+let looping=false;
+function loop(){if(looping)return;looping=true;requestAnimationFrame(frame)}
+function frame(){
+  looping=false;
+  if(!job&&!mic)return;
+  const p=mic?listen():null;
+  if(job)job.tick(ac.currentTime,p); else if(mic&&S.tab==='scale')follow(p);
+  if(job||mic)loop();
+}
+
+/* ---------- Microphone: YIN pitch detection, all on this device ---------- */
+function yin(b,sr){
+  const w=b.length>>1; let e=0; for(let i=0;i<b.length;i++)e+=b[i]*b[i];
+  if(Math.sqrt(e/b.length)<.006)return null;
+  const hi=Math.min(w-1,Math.floor(sr/70)),lo=Math.floor(sr/1000),d=new Float32Array(hi+2);d[0]=1;let sum=0;
+  for(let t=1;t<=hi+1&&t<w;t++){let q=0;for(let i=0;i<w;i++){const z=b[i]-b[i+t];q+=z*z}sum+=q;d[t]=sum?q*t/sum:1}
+  for(let t=lo;t<hi;t++)if(d[t]<.15){
+    while(t+1<hi&&d[t+1]<d[t])t++;
+    const a=d[t-1],c=d[t+1],den=a+c-2*d[t],x=t+(den?(a-c)/(2*den):0);
+    return 69+12*Math.log2(sr/x/440);
+  }
+  return null;
+}
+let last={t:0,m:null};
+function listen(){
+  const t=ac.currentTime;
+  if(t<quietUntil)return null;
+  if(t-last.t<.035)return last.m;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  return (last={t,m:yin(mic.buf,ac.sampleRate)}).m;
+}
+const near=(m,to)=>m+12*Math.round((to-m)/12); // any octave counts
+async function micOn(){
+  audio();
+  try{
+    if(!navigator.mediaDevices)throw 0;
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const an=ac.createAnalyser();an.fftSize=2048;
+    const src=ac.createMediaStreamSource(st);src.connect(an);
+    mic={st,an,src,buf:new Float32Array(2048)};audio();
+    st.getTracks()[0].onended=micOff;
+    note('');
+  }catch(e){
+    note(e&&e.name==='NotFoundError'?'No microphone found. You can still sing along, then use Hear it to check yourself.':'The mic is blocked. Allow it for this site in your browser’s settings, then tap Use mic again. You can still sing along here and check yourself with Hear it.');
+  }
+  stop();loop();
+}
+function micOff(){if(!mic)return;mic.st.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null;stop();drawAll()}
+function note(t){$('note').hidden=!t;$('note').firstElementChild.textContent=t}
+$('note').lastElementChild.onclick=()=>note('');
+$('mic').onclick=()=>mic?micOff():micOn();
+
+/* ---------- Scale tab ---------- */
+let lit=-1,pScale;
+function drawScale(){
+  const f=document.activeElement?.closest?.('#s-scale [data-d]')?.dataset.d;
+  pScale=staff($('s-scale'),MIDI.map((_,d)=>({d,len:1,label:nm(d),col:d===lit?'var(--amber)':''})),{tap:1,half:1});
+  if(f)$('s-scale').querySelector(`[data-d="${f}"]`)?.focus();
+}
+function light(d){lit=d;drawScale();if(d>=0)say('scale',nm(d)+(S.names==='letters'?'':' is '+NAMES.letters[d]),WHERE[d],'now')}
+function tapNote(d){if(job)stop();audio();hush();tone(d,ac.currentTime+.02,1.1);light(d)}
+$('s-scale').onclick=e=>{const g=e.target.closest('[data-d]');if(g)tapNote(+g.dataset.d)};
+$('s-scale').onkeydown=e=>{const g=e.target.closest('[data-d]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tapNote(+g.dataset.d)}};
+$('b-scale').onclick=()=>{
+  if(job)return stop();
+  audio();const q=60/S.bpm,seq=[0,1,2,3,4,5,6,7,6,5,4,3,2,1,0],t0=ac.currentTime+.15;let i=-1;
+  run({tick(t){const k=Math.floor((t-t0)/q);
+    if(k>=seq.length)return stop();
+    if(k>i&&k>=0){i=k;light(seq[i]);tone(seq[i],ac.currentTime,q*.98)}},end(){lit=-1;drawScale()}});
+  $('b-scale').textContent='Stop';
+};
+let held=-1,heldN=0;
+function follow(p){
+  const svg=$('s-scale');
+  if(p==null){dot(svg,null,null);return}
+  let m=60+(((p-60)%12)+12)%12; if(m>71.6)m=m-12<59.6?m:m-12;
+  let d=0;MIDI.forEach((x,i)=>{if(Math.abs(x-m)<Math.abs(MIDI[d]-m))d=i});
+  if(lit===7&&d===0){d=7;m+=12}
+  const c=(m-MIDI[d])*100;
+  if(d===held)heldN++;else{held=d;heldN=0}
+  if(heldN===4&&d!==lit){lit=d;drawScale()}
+  if(heldN>=4)say('scale',nm(d),tuneWord(c),Math.abs(c)<=35?'good':'now');
+  dot(svg,pScale&&pScale[d],m,Math.abs(c)<=35);
+}
+const tuneWord=c=>Math.abs(c)<=35?'In tune':c<0?'A little low, slide up':'A little high, slide down';
+
+/* ---------- Read tab ---------- */
+let q=4,qCol='',streak=0,wrong=false,lock=0;
+function drawRead(){staff($('s-read'),[{d:q,len:1,col:qCol}],{big:1})}
+function ask(){
+  const bag=[];for(let d=0;d<8;d++)if(d!==q)for(let k=0;k<1+Math.min(4,S.miss[d]);k++)bag.push(d);
+  q=rnd(bag);qCol='';wrong=false;lock=0;drawRead();drawKeys();say('read','Which note is this?');
+}
+function drawKeys(){$('keys').innerHTML=NAMES[S.names].slice(0,7).map((n,i)=>`<button id="k${i}">${n}</button>`).join('')}
+function answer(i){
+  if(lock)return;audio();
+  if(i===q%7){
+    if(!wrong){streak++;S.miss[q]=Math.max(0,S.miss[q]-1);S.best=Math.max(S.best,streak)}
+    lock=setTimeout(ask,1000);qCol='var(--good)';drawRead();$('k'+i).className='good';hush();tone(q,ac.currentTime+.02,.9);
+    say('read',`Yes, ${nm(q)}`,WHERE[q],'good');
+  }else{
+    if(!wrong)S.miss[q]=Math.min(4,S.miss[q]+2);
+    wrong=true;streak=0;$('k'+i).className='miss';
+    say('read',`Not ${nm(i)}`,`Look again: ${WHERE[q][0].toLowerCase()+WHERE[q].slice(1)}`,'miss');
+  }
+  save();stats();
+}
+function stats(){$('streak').textContent=streak;$('best').textContent=S.best}
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b)answer(+b.id[1])};
+addEventListener('keydown',e=>{if(S.tab==='read'&&!e.metaKey&&!e.ctrlKey&&!e.altKey){const i=NAMES.letters.indexOf(e.key.toUpperCase());if(i>=0)answer(i)}});
+
+/* ---------- Sing tab ---------- */
+let marks=[],cur=-1,pSing,answered=false;
+function compose(l){
+  const L=LEVELS[l],prev=S.tune?S.tune.map(n=>n.d).join():'';
+  const okMove=(a,b)=>{const g=Math.abs(a-b);return g===1||(L.chord&&g>1&&g<=4&&[0,2,4,7].includes(a)&&[0,2,4,7].includes(b))||(L.thirds&&g===2)};
+  for(let tries=0;tries<6000;tries++){
+    const lens=[];for(let b=0;b<L.bars-1;b++)lens.push(...rnd(BARS));lens.push(...rnd(LAST));
+    const d=[0];let bad=false,skips=0; // walk backwards from a final Do
+    while(d.length<lens.length){
+      const a=d[0],c=[];for(let x=0;x<=L.top;x++)if(okMove(x,a)){c.push(x);if(L.chord&&Math.abs(x-a)>1)c.push(x)}
+      const x=rnd(c);if(Math.abs(x-a)>1)skips++;
+      if(d.length>2&&x===d[1]&&a===d[2]&&(l||a===d[4])){bad=true;break}
+      d.unshift(x);
+    }
+    if(bad||![0,2,4].includes(d[0])||d.length<4||Math.max(...d)<(L.top===7?5:L.top===4?3:2)||(L.chord&&skips<2)||d.join()===prev)continue;
+    return d.map((x,i)=>({d:x,len:lens[i]}));
+  }
+  return [0,1,2,1,0].map((d,i)=>({d,len:i===4?4:1}));
+}
+function drawSing(){
+  const show=S.hint||answered;
+  pSing=staff($('s-sing'),S.tune.map((n,i)=>({...n,label:show?nm(n.d):'',col:i===cur?'var(--amber)':marks[i]?(marks[i]==='ok'?'var(--good)':'var(--miss)'):'',mark:marks[i]&&marks[i]!=='ok'?marks[i]:''})),{bars:LEVELS[S.level].bars});
+}
+function fresh(){if(job)stop();S.tune=compose(S.level);marks=[];cur=-1;answered=false;$('rate').hidden=true;save();drawSing();invite()}
+function invite(){say('sing',`Starts on ${nm(S.tune[0].d)}`,'Tap Hear Do to get your key, then sing it')}
+function drawDots(){
+  const n=Math.min(GOAL,S.clean[S.level]);
+  $('dots').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')+`<span>${n<GOAL?`${n} of ${GOAL} melodies done`:S.level<4?'Level done, try the next one':'Every level done'}</span>`;
+}
+function won(){S.clean[S.level]++;save();drawDots()}
+const starts=()=>{let b=0;return S.tune.map(n=>{const x=b;b+=n.len;return x}).concat(S.tune.reduce((a,n)=>a+n.len,0))};
+
+$('b-do').onclick=()=>{if(job)stop();audio();hush();tone(0,ac.currentTime+.02,1.6);say('sing',nm(0),'This is home. Hum it, then find your first note','now')};
+$('b-hear').onclick=()=>{
+  if(job)return stop();
+  audio();marks=[];const z=60/S.bpm,st=starts(),t0=ac.currentTime+.15;let i=-1;
+  $('rate').hidden=true;
+  run({tick(t){const b=(t-t0)/z;
+    if(b>=st[st.length-1])return stop();
+    while(i+1<S.tune.length&&b>=st[i+1]){i++;cur=i;drawSing();say('sing',nm(S.tune[i].d),'Listen, then try it yourself','now');tone(S.tune[i].d,ac.currentTime,z*S.tune[i].len*.97)}},
+    end(){cur=-1;answered=true;drawSing();say('sing','Now you sing it','The names are showing to help')}});
+  $('b-hear').textContent='Stop';
+};
+$('b-new').onclick=fresh;
+$('b-sing').onclick=()=>{
+  if(job)return stop();
+  audio();marks=[];cur=-1;$('rate').hidden=true;drawSing();
+  mic&&S.pace==='wait'?singWait():singBeat();
+  $('b-sing').textContent='Stop';
+};
+function finish(){
+  const ok=marks.filter(x=>x==='ok').length,n=S.tune.length;
+  stop();answered=true;drawSing();
+  if(ok===n){won();say('sing','Every note in tune','Tap New for another','good')}
+  else say('sing',`${ok} of ${n} in tune`,ok>=n*.7?'Nearly there, sing it once more':'Tap Hear it, then try again',ok>=n*.7?'now':'miss');
+}
+/* Holds on each note until you sing it in tune */
+function singWait(){
+  let i=0,since=0,off=0,t0=ac.currentTime+.05;
+  tone(0,t0,1.3);cur=0;drawSing();say('sing',nm(0),'Here is Do. Get ready…','now');let started=false;
+  run({tick(t,p){
+    if(t<t0+1.45)return;
+    const n=S.tune[i],svg=$('s-sing');
+    if(!started){started=true;prompt()}
+    if(p==null){off++;if(off>6){since=0;dot(svg,null,null)}return}
+    off=0;const m=near(p,MIDI[n.d]),c=(m-MIDI[n.d])*100,ok=Math.abs(c)<=45;
+    dot(svg,pSing[i],m,ok);
+    say('sing',S.hint?nm(n.d):ok?'Hold it':c<0?'Higher':'Lower',ok?'In tune':Math.abs(c)<150?tuneWord(c):c<0?'Your voice is below the note':'Your voice is above the note',ok?'good':'now');
+    if(!ok){since=0;return}
+    if(!since)since=t;
+    if(t-since>.35){marks[i]='ok';since=0;i++;cur=i;if(i===S.tune.length)return finish();drawSing();prompt()}
+  },end(){cur=-1;drawSing();invite()}});
+  function prompt(){say('sing',S.hint?nm(S.tune[i].d):i?'Next note':'Sing the first note','Any octave is fine','now')}
+}
+/* Four clicks in, then the melody moves with the beat */
+function singBeat(){
+  const z=60/S.bpm,st=starts(),total=st[st.length-1],t0=ac.currentTime+.1,t1=t0+1.5+4*z;let k=-1,i=-1,got=[];
+  tone(0,t0,1.2);say('sing',nm(0),'Here is Do. Get ready…','now');
+  const judge=()=>{
+    if(i<0||!mic)return;
+    if(got.length<3){marks[i]='missed';return}
+    const c=got.sort((a,b)=>a-b)[got.length>>1];marks[i]=Math.abs(c)<=50?'ok':c<0?'low':'high';
+  };
+  run({tick(t,p){
+    const beat=Math.floor((t-t1)/z)+4;
+    if(beat>k&&beat>=0&&beat<total+4){k=beat;click(ac.currentTime,k%4===0);if(k<4)say('sing',String(k+1),k?'':'Count in','now')}
+    const b=(t-t1)/z;
+    if(b>=total){judge();
+      if(mic)return finish();
+      stop();say('sing','How did that go?','Tap Hear it to compare');$('rate').hidden=false;return}
+    while(i+1<S.tune.length&&b>=st[i+1]){judge();i++;got=[];cur=i;drawSing();say('sing',S.hint?nm(S.tune[i].d):'Sing',`Beat ${st[i]%4+1}`,'now')}
+    if(i<0||!mic)return;
+    const n=S.tune[i],f=(b-st[i])/n.len;
+    if(p==null)return dot($('s-sing'),null,null);
+    const m=near(p,MIDI[n.d]);dot($('s-sing'),pSing[i],m,Math.abs(m-MIDI[n.d])<=.5);
+    if(f>.25&&f<.95)got.push((m-MIDI[n.d])*100);
+  },end(){cur=-1;drawSing();invite()}});
+}
+$('r-yes').onclick=()=>{won();fresh();say('sing','Nice work',`Next one starts on ${nm(S.tune[0].d)}`,'good')};
+$('r-no').onclick=()=>{$('rate').hidden=true;$('b-hear').click()};
+
+/* ---------- Controls shared by the tabs ---------- */
+function idle(){
+  $('b-scale').textContent='Play the scale';$('b-hear').textContent='Hear it';$('b-sing').textContent='Sing it';
+  $('mic').textContent=mic?'Mic on':'Use mic';$('mic').setAttribute('aria-pressed',!!mic);$('pace').hidden=!mic;
+  if(S.tab==='scale'&&lit<0)scaleIntro();
+}
+function scaleIntro(){say('scale','C major',mic?'Sing, and watch your voice on the staff':'Tap any note to hear it, then sing it back')}
+function drawAll(){drawScale();drawRead();drawSing()}
+function press(box,v){all(`${box} [data-v]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+all('.names').forEach(n=>{
+  n.innerHTML='<button data-v="solfege">Do Re Mi</button><button data-v="letters">C D E</button><button data-v="numbers">1 2 3</button>';
+  n.onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(job)stop();S.names=v;save();press('.names',v);drawKeys();
+    if(lit>=0)light(lit);if(!lock)say('read','Which note is this?');invite();drawAll()};
+});
+$('pace').onclick=e=>{const v=e.target.dataset.v;if(v){if(job)stop();S.pace=v;save();press('#pace',v)}};
+all('.bpm').forEach(r=>r.oninput=()=>{S.bpm=+r.value;save();if(job)stop();tempo()});
+function tempo(){all('.bpm').forEach(r=>{r.value=S.bpm;r.nextElementSibling.textContent=S.bpm+' bpm'})}
+function hint(){$('b-hint').textContent=S.hint?'Hide names':'Show names';$('b-hint').setAttribute('aria-pressed',S.hint)}
+$('b-hint').onclick=()=>{S.hint=!S.hint;answered=false;save();hint();drawSing()};
+$('level').innerHTML=LEVELS.map((l,i)=>`<option value="${i}">Level ${i+1}: ${l.name}</option>`).join('');
+$('level').onchange=e=>{S.level=+e.target.value;fresh();drawDots()};
+function tab(t){
+  if(job)stop();S.tab=t;save();lit=-1;
+  for(const k of['scale','read','sing']){$('p-'+k).hidden=k!==t;$('t-'+k).setAttribute('aria-selected',k===t);$('t-'+k).tabIndex=k===t?0:-1}
+  idle();drawAll();
+}
+all('nav button').forEach((b,i,a)=>{b.onclick=()=>tab(b.id.slice(2));b.onkeydown=e=>{const g={ArrowRight:1,ArrowLeft:2}[e.key];if(g){const n=a[(i+g)%3];n.focus();n.click()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&job)stop()});
+
+/* ---------- Start ---------- */
+if(!LEVELS[S.level])S.level=0;
+$('level').value=S.level;
+if(!S.tune)S.tune=compose(S.level);
+press('.names',S.names);press('#pace',S.pace);tempo();hint();drawKeys();stats();drawDots();invite();say('read','Which note is this?');
+tab(S.tab);
+const ro=new ResizeObserver(()=>{if(!job)drawAll()});ro.observe(document.body);
+}
+</script>
+</body>
+</html>
