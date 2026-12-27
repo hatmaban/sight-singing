@@ -79,6 +79,12 @@ svg text{font-family:inherit;text-anchor:middle;font-weight:600}
 #cat.smack .paw{animation:smack .3s both}#cat.smack .burst{visibility:visible;animation:burst .5s both;transform-origin:120px 110px}
 #cat.smack #who{animation:shake .3s}
 #bits i{position:absolute;bottom:30%;font:700 30px serif;color:var(--amber);animation:fly 2s ease-out both}
+#cat.shiver #who svg{animation:shiver .09s linear 14 alternate}
+#cat.weigh .al{animation:upl .42s ease-in-out infinite alternate}#cat.weigh:not(.five) .ar{animation:upr .42s ease-in-out infinite alternate}
+#cat.weigh.dance .al{animation:upl .42s ease-in-out infinite alternate}#cat.weigh.dance .ar{animation:upr .42s ease-in-out infinite alternate}
+@keyframes shiver{from{transform:translateX(-4px) rotate(-1deg)}to{transform:translateX(4px) rotate(1deg)}}
+@keyframes upl{from{transform:rotate(62deg)}to{transform:rotate(112deg)}}
+@keyframes upr{from{transform:rotate(-112deg)}to{transform:rotate(-62deg)}}
 @keyframes hop{30%{transform:translateY(-9px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}
 @keyframes drop{from{transform:translateY(-150px) rotate(-25deg)}}
 @keyframes sway{from{transform:translateX(-12px) rotate(-6deg)}to{transform:translateX(12px) rotate(6deg)}}
@@ -141,7 +147,7 @@ svg text{font-family:inherit;text-anchor:middle;font-weight:600}
   <button role="tab" id="t-sing" aria-controls="p-sing">Sing</button>
 </nav>
 
-<div id="cat"><div id="bits" aria-hidden="true"></div><div id="who"><div id="yeah" aria-hidden="true">Oh yeah!</div></div></div>
+<div id="cat"><div id="bits" aria-hidden="true"></div><div id="who"><div id="yeah" aria-hidden="true"></div></div></div>
 
 <script>
 {
@@ -345,26 +351,44 @@ ${foot(74,'fl')}${foot(126,'fr')}${arm(62,'al')}${arm(138,'ar')}${HEAD}</g>
 $('who').insertAdjacentHTML('beforeend',CAT);
 $('kit').innerHTML=`<svg viewBox="26 0 148 136" aria-hidden="true">${HEAD.replace('<g class="open">','<g class="open" visibility="hidden">').replace('<g class="joy">','<g class="joy" visibility="hidden">').replace('<g class="shades">','<g class="shades" visibility="hidden">')}</svg>`;
 
-/* A sung "oh yeah": a buzzy cat voice shaped by moving vowel filters */
-function meow(c,dest,t){
-  const o=c.createOscillator(),mix=c.createGain(),o2=c.createOscillator(),wob=c.createGain();o.type='sawtooth';
-  const pts=(q,a)=>a.forEach(([x,v],i)=>i?q.linearRampToValueAtTime(v,t+x):q.setValueAtTime(v,t+x));
-  pts(o.frequency,[[0,330],[.12,420],[.34,370],[.42,440],[.58,560],[.8,470],[1.15,290]]);
-  o2.frequency.value=7;wob.gain.value=9;o2.connect(wob).connect(o.frequency);
-  pts(mix.gain,[[0,0],[.05,1],[.3,.8],[.37,.35],[.45,.9],[.75,.8],[1.15,0]]);
-  //        oh            y            eh           ah
-  for(const [f,Q,g] of[[[[0,560],[.3,520],[.4,380],[.55,760],[1.1,900]],5,2.2],[[[0,1000],[.3,950],[.4,2700],[.55,2300],[1.1,1500]],8,1.5],[[[0,3000],[.4,3500],[1.1,3100]],9,.5]]){
-    const b=c.createBiquadFilter(),v=c.createGain();b.type='bandpass';b.Q.value=Q;pts(b.frequency,f);v.gain.value=g*.55;o.connect(b).connect(v).connect(mix);
+/* What the cat says. v: voice keyframes [time, loudness, pitch, vowel low, vowel high]; n: hiss for s, sh, f, t [from, to, pitch, loudness] */
+const SAYS=[
+  {t:'Oh yeah!',v:[[0,0,330,560,1000],[.05,1,370,560,1000],[.3,.8,375,520,950],[.37,.35,390,400,2300],[.45,.9,460,480,2650],[.58,.9,560,760,2300],[.8,.8,470,820,1900],[1.15,0,290,900,1500]],n:[]},
+  {t:'Fo sho!',v:[[.07,0,420,560,1000],[.12,1,450,580,1050],[.32,.9,400,480,850],[.38,0,390,460,850],[.54,0,500,560,1050],[.6,1,520,580,1050],[.85,.9,400,500,900],[1.2,0,270,430,800]],n:[[0,.1,6500,.12],[.37,.57,3300,.35]]},
+  {t:'Indeed.',v:[[0,0,340,460,2300],[.04,.9,350,460,2300],[.15,.8,350,430,2300],[.19,.35,345,300,1700],[.28,.3,345,300,1700],[.31,.04,345,300,2300],[.35,1,430,330,2900],[.6,.95,410,330,3000],[.88,.6,300,330,2900],[.93,0,280,300,2300]],n:[[.31,.335,4200,.2],[.95,.975,4000,.1]]},
+  {t:'6-7!!!!!',move:'weigh',v:[[.12,0,430,480,2300],[.15,1,450,480,2300],[.26,.9,440,480,2300],[.29,0,440,480,2300],[.54,0,520,680,2150],[.58,1,560,680,2150],[.7,.9,540,660,2100],[.74,.3,520,380,1500],[.8,.8,500,600,2000],[.9,.7,460,560,1900],[.96,.35,430,300,1700],[1.25,0,320,300,1700]],n:[[0,.14,7000,.3],[.33,.36,2600,.35],[.36,.56,7000,.3]]},
+  {t:'Shiver me timbers!',move:'shiver',v:[[.12,0,380,480,2300],[.16,1,420,480,2300],[.26,.9,420,480,2300],[.3,.35,410,360,1500],[.35,.9,400,560,1500],[.45,.8,380,540,1450],[.49,.3,380,300,1200],[.55,.3,390,300,1200],[.58,.9,430,330,2900],[.7,.8,420,330,2900],[.73,0,420,400,2300],[.78,0,480,480,2300],[.81,1,520,480,2300],[.9,.8,510,460,2200],[.94,.35,480,300,1200],[1,.1,460,300,1100],[1.03,.95,440,560,1500],[1.25,.7,360,540,1450],[1.4,0,280,500,1500]],n:[[0,.15,3300,.35],[.745,.785,4500,.4],[1.24,1.45,6500,.18]]}];
+/* A buzzy cat voice shaped by moving vowel filters */
+function meow(c,dest,t,w){
+  const end=w.v[w.v.length-1][0]+.08,made=[],o=c.createOscillator(),mix=c.createGain(),lfo=c.createOscillator(),wob=c.createGain();
+  const track=(q,k)=>w.v.forEach((r,i)=>{if(!i)q.setValueAtTime(r[k],t);q.linearRampToValueAtTime(r[k],t+r[0]+.001)});
+  o.type='sawtooth';track(o.frequency,2);lfo.frequency.value=7;wob.gain.value=9;lfo.connect(wob).connect(o.frequency);track(mix.gain,1);
+  for(const [k,Q,g] of[[3,5,1.2],[4,8,.85],[0,9,.28]]){
+    const b=c.createBiquadFilter(),v=c.createGain();b.type='bandpass';b.Q.value=Q;if(k)track(b.frequency,k);else b.frequency.value=3700;
+    v.gain.value=g;o.connect(b).connect(v).connect(mix);
   }
-  mix.connect(dest);for(const x of[o,o2]){x.start(t);x.stop(t+1.2)}
-  return [o,o2];
+  mix.connect(dest);for(const x of[o,lfo]){x.start(t);x.stop(t+end);made.push(x)}
+  for(const [a,z,f,g] of w.n){
+    const len=z-a,buf=c.createBuffer(1,Math.ceil(c.sampleRate*len),c.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*(i+.5)/d.length)**.5;
+    const s=c.createBufferSource(),b=c.createBiquadFilter(),v=c.createGain();s.buffer=buf;b.type='bandpass';b.frequency.value=f;b.Q.value=1.5;v.gain.value=g;
+    s.connect(b).connect(v).connect(dest);s.start(t+a);made.push(s);
+  }
+  return {made,end};
+}
+let bag=[],lastSay=null;
+/* Every phrase gets a turn before any comes round again */
+function nextSay(){
+  if(!bag.length){bag=[...SAYS].sort(()=>Math.random()-.5);if(bag[0]===lastSay)bag.push(bag.shift())}
+  return lastSay=bag.shift();
 }
 let act='',catT=[];
 const later=(f,ms)=>catT.push(setTimeout(f,ms));
 function catOff(){catT.forEach(clearTimeout);catT=[];$('cat').classList.remove('on','talk');later(()=>{$('cat').className='';$('bits').innerHTML=''},360)}
 function yeah(){
-  $('cat').classList.add('talk');
-  if(ac&&!job){const os=meow(ac,out,ac.currentTime+.03);live.push(...os);os[0].onended=()=>live=live.filter(x=>!os.includes(x));quietUntil=Math.max(quietUntil,ac.currentTime+1.4)}
+  const w=nextSay(),c=$('cat').classList;
+  $('yeah').textContent=w.t;c.remove('weigh','shiver');c.add('talk');if(w.move)c.add(w.move);
+  if(ac&&!job){const m=meow(ac,out,ac.currentTime+.03,w);live.push(...m.made);m.made[0].onended=()=>live=live.filter(x=>!m.made.includes(x));quietUntil=Math.max(quietUntil,ac.currentTime+m.end+.2)}
 }
 function smack(){
   const c=$('cat').classList;if(!c.contains('five')||c.contains('smack'))return;
