@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sight singing</title>
-<meta name="description" content="A beginner ear and voice trainer for reading treble clef in C major. Three tabs: hear and sing the scale, name notes on the staff, and sing short melodies at first sight with a count-in. With a microphone it shows your voice as a dot on the staff and marks each note in tune, low or high. Dark, warm screen with one amber accent. Also known as a solfege, do re mi or note reading practice app.">
+<meta name="description" content="A beginner ear and voice trainer for reading treble clef in C major. Three tabs: hear and sing the scale, name notes on the staff, and sing short melodies at first sight with a count-in. With a microphone it shows your voice as a dot on the staff and marks each note in tune, low or high. A fuzzy orange cat dances, high fives and meows when you do well. Dark, warm screen with one amber accent. Also known as a solfege, do re mi or note reading practice app.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15100d">
 <style>
@@ -51,11 +51,55 @@ nav [aria-selected=true]{color:var(--amber)}
 g[role=button]{cursor:pointer}
 g[role=button]:focus{outline:none}g[role=button]:focus-visible .hit{stroke:var(--amber);stroke-width:2}
 svg text{font-family:inherit;text-anchor:middle;font-weight:600}
+#kit{background:none;padding:0;min-height:44px;width:48px;flex:none;margin:0 8px 0 -4px}
+#kit svg{width:48px;height:44px}#kit.hop svg{animation:hop .5s}
+#cat{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden;visibility:hidden;transition:visibility 0s .35s}
+#cat.on{visibility:visible;transition:none}
+#cat::before{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,var(--bg) 55%);opacity:0;transition:opacity .3s}
+#cat.on::before{opacity:.94}
+#who{position:absolute;left:50%;bottom:0;width:min(290px,66vw,33vh);margin-left:calc(min(290px,66vw,33vh)/-2);transform:translateY(110%);transition:transform .35s ease-in}
+#cat.on #who{transform:none;transition:transform .5s cubic-bezier(.2,1.5,.4,1)}
+#who svg{touch-action:none}
+#yeah{position:absolute;left:50%;top:-34px;white-space:nowrap;background:var(--ink);color:var(--on);font-weight:800;font-size:22px;padding:6px 18px;border-radius:20px;transform:translateX(-50%) scale(0);transform-origin:50% 120%}
+#yeah::after{content:"";position:absolute;left:50%;bottom:-9px;border:10px solid transparent;border-bottom:0;border-top-color:var(--ink);margin-left:-10px}
+#cat.talk #yeah{transform:translateX(-50%) rotate(-3deg);transition:transform .3s cubic-bezier(.2,1.8,.4,1)}
+#who .open,#who .shades,#who .paw,#who .burst,#who .joy{visibility:hidden}
+#cat.talk .open{visibility:visible}#cat.talk .shut{visibility:hidden}
+#cat.dance:not(.cool) .joy{visibility:visible}#cat.dance:not(.cool) .eyes{visibility:hidden}
+#cat.cool .shades{visibility:visible;animation:drop .6s cubic-bezier(.3,1.4,.5,1) both .35s}
+#cat.dance .all{animation:sway .72s ease-in-out infinite alternate;transform-origin:100px 236px}
+#cat.dance .head{animation:bob .36s ease-in-out infinite alternate;transform-origin:100px 120px}
+#cat.dance .al{animation:wl .36s ease-in-out infinite alternate}#cat.dance .ar{animation:wr .36s ease-in-out infinite alternate-reverse}
+#cat.dance .fl{animation:step .72s infinite}#cat.dance .fr{animation:step .72s -.36s infinite}
+.al{transform-origin:66px 146px}.ar{transform-origin:134px 146px}.tail{transform-origin:142px 212px}
+#cat.on .tail{animation:wag .5s ease-in-out infinite alternate}
+#cat.cool:not(.dance) .head{animation:nod .5s ease-in-out 1.1s 4 alternate;transform-origin:100px 120px}
+#cat.five .ar{transform:rotate(-128deg) scale(.8);transition:transform .3s}
+#cat.five .paw{visibility:visible;pointer-events:auto;cursor:pointer;animation:reach .5s cubic-bezier(.2,1.4,.4,1) both .35s;transform-origin:158px 92px}
+#cat.smack .paw{animation:smack .3s both}#cat.smack .burst{visibility:visible;animation:burst .5s both;transform-origin:120px 110px}
+#cat.smack #who{animation:shake .3s}
+#bits i{position:absolute;bottom:30%;font:700 30px serif;color:var(--amber);animation:fly 2s ease-out both}
+@keyframes hop{30%{transform:translateY(-9px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}
+@keyframes drop{from{transform:translateY(-150px) rotate(-25deg)}}
+@keyframes sway{from{transform:translateX(-12px) rotate(-6deg)}to{transform:translateX(12px) rotate(6deg)}}
+@keyframes bob{from{transform:rotate(-7deg)}to{transform:translateY(6px) rotate(7deg)}}
+@keyframes nod{to{transform:translateY(5px) rotate(5deg)}}
+@keyframes wl{from{transform:rotate(60deg)}to{transform:rotate(135deg)}}
+@keyframes wr{from{transform:rotate(-60deg)}to{transform:rotate(-135deg)}}
+@keyframes step{50%{transform:translateY(-12px)}}
+@keyframes wag{from{transform:rotate(-9deg)}to{transform:rotate(14deg)}}
+@keyframes reach{from{transform:scale(.2)}to{transform:translate(-38px,18px) scale(1)}}
+@keyframes smack{0%{transform:translate(-38px,18px) scale(1)}50%{transform:translate(-38px,18px) scale(1.4)}100%{transform:translate(-38px,18px) scale(1.15)}}
+@keyframes burst{from{transform:scale(.4)}to{transform:scale(1.25);opacity:0}}
+@keyframes shake{25%{transform:translate(5px,-4px)}60%{transform:translate(-5px,3px)}}
+@keyframes fly{from{transform:none;opacity:1}to{transform:translate(var(--x),-46vh) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){#cat *,#kit svg{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}#bits{display:none}}
 @media(max-height:640px){.say{min-height:62px}.say b{font-size:28px}#keys button{min-height:52px}}
 </style>
 </head>
 <body>
 <header>
+  <button id="kit" aria-label="Get a cheer from the cat"></button>
   <h1>Sight singing</h1>
   <button id="mic" aria-pressed="false">Use mic</button>
 </header>
@@ -96,6 +140,8 @@ svg text{font-family:inherit;text-anchor:middle;font-weight:600}
   <button role="tab" id="t-read" aria-controls="p-read">Read</button>
   <button role="tab" id="t-sing" aria-controls="p-sing">Sing</button>
 </nav>
+
+<div id="cat"><div id="bits" aria-hidden="true"></div><div id="who"><div id="yeah" aria-hidden="true">Oh yeah!</div></div></div>
 
 <script>
 {
@@ -263,6 +309,86 @@ function note(t){$('note').hidden=!t;$('note').firstElementChild.textContent=t}
 $('note').lastElementChild.onclick=()=>note('');
 $('mic').onclick=()=>mic?micOff():micOn();
 
+/* ---------- The cat ---------- */
+const FUR='#eda24f',DARK='#c9752a',CREAM='#ffeed6',PINK='#f58f8f',INKY='#2a1610';
+/* A soft outline made of little tufts around an ellipse */
+function fuzz(cx,cy,rx,ry,n,a){
+  const at=(t,k)=>`${(cx+(rx+k)*Math.cos(t)).toFixed(1)} ${(cy+(ry+k)*Math.sin(t)).toFixed(1)}`,s=2*Math.PI/n;let d='M'+at(0,0);
+  for(let i=0;i<n;i++)d+=`Q${at((i+.25)*s,a*.7)} ${at((i+.75)*s,a*(i%3?1:1.6))}Q${at((i+.8)*s,a*.2)} ${at((i+1)*s,0)}`;
+  return d+'Z';
+}
+const p=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,st=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const HEAD=`<g class="head">
+${p('M46 62Q38 20 48 8Q74 16 88 38Z',FUR)}${p('M154 62Q162 20 152 8Q126 16 112 38Z',FUR)}
+${p('M54 48Q49 26 53 19Q68 26 76 38Z',PINK)}${p('M146 48Q151 26 147 19Q132 26 124 38Z',PINK)}
+${p(fuzz(100,82,60,47,34,6),FUR)}
+${st('M100 38v17M84 41l3 13M116 41l-3 13M44 84l13 2M45 99l12-2M156 84l-13 2M155 99l-12-2',DARK,6)}
+${p(fuzz(100,104,30,19,20,4),CREAM)}
+<g class="eyes"><ellipse cx="74" cy="82" rx="11" ry="13" fill="${INKY}"/><ellipse cx="126" cy="82" rx="11" ry="13" fill="${INKY}"/><circle cx="78" cy="77" r="4.5" fill="#fff"/><circle cx="130" cy="77" r="4.5" fill="#fff"/><circle cx="71" cy="88" r="2" fill="#fff"/><circle cx="123" cy="88" r="2" fill="#fff"/></g>
+<g class="joy">${st('M62 85q12 -15 24 0M114 85q12 -15 24 0',INKY,5)}</g>
+<ellipse cx="57" cy="101" rx="8" ry="5" fill="${PINK}" opacity=".65"/><ellipse cx="143" cy="101" rx="8" ry="5" fill="${PINK}" opacity=".65"/>
+${p('M93 95q7 -4 14 0q-2 7 -7 8q-5 -1 -7 -8Z',PINK)}
+<g class="shut">${st('M100 103q-2 9 -11 7M100 103q2 9 11 7',INKY,3)}</g>
+<g class="open">${p('M87 107q13 -4 26 0q-1 18 -13 18q-12 0 -13 -18Z',INKY)}${p('M92 118q8 -6 16 0q-3 6 -8 6q-5 0 -8 -6Z',PINK)}</g>
+${st('M62 107l-28 -3M63 113l-26 6M138 107l28 -3M137 113l26 6',CREAM,1.8)}
+<g class="shades">${st('M42 74l116 0',INKY,6)}${p('M50 71h44q2 29 -21 29q-22 0 -23 -29Z','#17110f')}${p('M106 71h44q-1 29 -23 29q-23 0 -21 -29Z','#17110f')}${st('M58 78l9 14M68 78l7 11M114 78l9 14M124 78l7 11','#fff',3.5,'opacity=".55"')}</g>
+</g>`;
+const arm=(x,c)=>`<g class="${c}">${p(fuzz(x,168,14,27,16,3),FUR)}${p(fuzz(x,187,13,11,12,2),CREAM)}</g>`;
+const foot=(x,c)=>`<g class="${c}">${p(fuzz(x,226,24,12,16,3),CREAM)}${st(`M${x-7} 224v8M${x+7} 224v8`,DARK,2.5)}</g>`;
+const CAT=`<svg viewBox="0 0 200 240" aria-hidden="true"><g class="all">
+<g class="tail">${st('M142 212Q188 208 178 160Q174 146 184 138',FUR,21)}${st('M180 150Q176 144 184 138',CREAM,21)}${st('M170 198l12 8M171 176l17 0',DARK,6)}</g>
+${p(fuzz(100,180,46,48,32,6),FUR)}${p(fuzz(100,188,27,33,22,5),CREAM)}
+${st('M58 172l11 3M57 188l11 0M142 172l-11 3M143 188l-11 0',DARK,6)}
+${foot(74,'fl')}${foot(126,'fr')}${arm(62,'al')}${arm(138,'ar')}${HEAD}</g>
+<g class="burst">${st('M120 40v-22M172 60l16 -16M190 112h22M172 164l16 16M120 182v22M68 164l-16 16M50 112h-22M68 60l-16 -16','var(--amber)',8)}</g>
+<g class="paw">${p(fuzz(158,92,46,44,26,6),CREAM)}<g fill="${PINK}"><ellipse cx="158" cy="106" rx="21" ry="17"/><ellipse cx="128" cy="84" rx="8" ry="11" transform="rotate(-25 128 84)"/><ellipse cx="147" cy="68" rx="8.5" ry="12" transform="rotate(-8 147 68)"/><ellipse cx="169" cy="68" rx="8.5" ry="12" transform="rotate(8 169 68)"/><ellipse cx="188" cy="84" rx="8" ry="11" transform="rotate(25 188 84)"/></g></g></svg>`;
+$('who').insertAdjacentHTML('beforeend',CAT);
+$('kit').innerHTML=`<svg viewBox="26 0 148 136" aria-hidden="true">${HEAD.replace('<g class="open">','<g class="open" visibility="hidden">').replace('<g class="joy">','<g class="joy" visibility="hidden">').replace('<g class="shades">','<g class="shades" visibility="hidden">')}</svg>`;
+
+/* A sung "oh yeah": a buzzy cat voice shaped by moving vowel filters */
+function meow(c,dest,t){
+  const o=c.createOscillator(),mix=c.createGain(),o2=c.createOscillator(),wob=c.createGain();o.type='sawtooth';
+  const pts=(q,a)=>a.forEach(([x,v],i)=>i?q.linearRampToValueAtTime(v,t+x):q.setValueAtTime(v,t+x));
+  pts(o.frequency,[[0,330],[.12,420],[.34,370],[.42,440],[.58,560],[.8,470],[1.15,290]]);
+  o2.frequency.value=7;wob.gain.value=9;o2.connect(wob).connect(o.frequency);
+  pts(mix.gain,[[0,0],[.05,1],[.3,.8],[.37,.35],[.45,.9],[.75,.8],[1.15,0]]);
+  //        oh            y            eh           ah
+  for(const [f,Q,g] of[[[[0,560],[.3,520],[.4,380],[.55,760],[1.1,900]],5,2.2],[[[0,1000],[.3,950],[.4,2700],[.55,2300],[1.1,1500]],8,1.5],[[[0,3000],[.4,3500],[1.1,3100]],9,.5]]){
+    const b=c.createBiquadFilter(),v=c.createGain();b.type='bandpass';b.Q.value=Q;pts(b.frequency,f);v.gain.value=g*.55;o.connect(b).connect(v).connect(mix);
+  }
+  mix.connect(dest);for(const x of[o,o2]){x.start(t);x.stop(t+1.2)}
+  return [o,o2];
+}
+let act='',catT=[];
+const later=(f,ms)=>catT.push(setTimeout(f,ms));
+function catOff(){catT.forEach(clearTimeout);catT=[];$('cat').classList.remove('on','talk');later(()=>{$('cat').className='';$('bits').innerHTML=''},360)}
+function yeah(){
+  $('cat').classList.add('talk');
+  if(ac&&!job){const os=meow(ac,out,ac.currentTime+.03);live.push(...os);os[0].onended=()=>live=live.filter(x=>!os.includes(x));quietUntil=Math.max(quietUntil,ac.currentTime+1.4)}
+}
+function smack(){
+  const c=$('cat').classList;if(!c.contains('five')||c.contains('smack'))return;
+  catT.forEach(clearTimeout);catT=[];c.add('smack');
+  if(ac&&!job)click(ac.currentTime+.01,1);
+  later(yeah,250);later(catOff,1900);
+}
+/* kind: dance, cool, five, or finale for a finished level */
+function cheer(kind){
+  audio();catT.forEach(clearTimeout);catT=[];
+  if(!kind)kind=rnd(['dance','cool','five'].filter(k=>k!==act));act=kind;
+  const e=$('cat');e.className='';$('bits').innerHTML='';void e.offsetWidth;
+  const big=kind==='finale';e.className='on '+(big?'dance cool':kind);
+  if(big)$('bits').innerHTML=Array.from({length:18},(_,i)=>`<i style="left:${4+i*5.2}%;--x:${Math.round(Math.random()*80-40)}px;--r:${Math.round(Math.random()*90-45)}deg;animation-delay:${(i*7%18)*.11}s">${i%2?'♪':'♫'}</i>`).join('');
+  if(kind==='five')return later(smack,2200);
+  later(yeah,kind==='dance'?500:1100);
+  if(big)later(()=>{e.classList.remove('talk');later(yeah,150)},2700);
+  later(catOff,big?4800:3200);
+}
+function hop(){const k=$('kit');k.className='';void k.offsetWidth;k.className='hop'}
+$('kit').onclick=()=>{if(job)stop();cheer()};
+document.querySelector('#who .paw').onclick=smack;
+addEventListener('pointerdown',e=>{if($('cat').classList.contains('on')&&!e.target.closest('.paw,#kit'))catOff()});
+
 /* ---------- Scale tab ---------- */
 let lit=-1,pScale;
 function drawScale(){
@@ -309,7 +435,8 @@ function answer(i){
   if(lock)return;audio();
   if(i===q%7){
     if(!wrong){streak++;S.miss[q]=Math.max(0,S.miss[q]-1);S.best=Math.max(S.best,streak)}
-    lock=setTimeout(ask,1000);qCol='var(--good)';drawRead();$('k'+i).className='good';hush();tone(q,ac.currentTime+.02,.9);
+    hop();
+    const party=!wrong&&streak%5===0;lock=setTimeout(ask,party?4300:1000);if(party)setTimeout(()=>{if(S.tab==='read')cheer()},500);qCol='var(--good)';drawRead();$('k'+i).className='good';hush();tone(q,ac.currentTime+.02,.9);
     say('read',`Yes, ${nm(q)}`,WHERE[q],'good');
   }else{
     if(!wrong)S.miss[q]=Math.min(4,S.miss[q]+2);
@@ -351,7 +478,8 @@ function drawDots(){
   const n=Math.min(GOAL,S.clean[S.level]);
   $('dots').innerHTML=Array.from({length:GOAL},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')+`<span>${n<GOAL?`${n} of ${GOAL} melodies done`:S.level<4?'Level done, try the next one':'Every level done'}</span>`;
 }
-function won(){S.clean[S.level]++;save();drawDots()}
+/* Returns true when this melody finishes the level */
+function won(){const done=++S.clean[S.level]===GOAL;save();drawDots();cheer(done?'finale':'');return done}
 const starts=()=>{let b=0;return S.tune.map(n=>{const x=b;b+=n.len;return x}).concat(S.tune.reduce((a,n)=>a+n.len,0))};
 
 $('b-do').onclick=()=>{if(job)stop();audio();hush();tone(0,ac.currentTime+.02,1.6);say('sing',nm(0),'This is home. Hum it, then find your first note','now')};
@@ -375,7 +503,7 @@ $('b-sing').onclick=()=>{
 function finish(){
   const ok=marks.filter(x=>x==='ok').length,n=S.tune.length;
   stop();answered=true;drawSing();
-  if(ok===n){won();say('sing','Every note in tune','Tap New for another','good')}
+  if(ok===n){const done=won();say('sing',done?'Level done!':'Every note in tune',done&&S.level<4?'Try the next level, or tap New for another':'Tap New for another','good')}
   else say('sing',`${ok} of ${n} in tune`,ok>=n*.7?'Nearly there, sing it once more':'Tap Hear it, then try again',ok>=n*.7?'now':'miss');
 }
 /* Holds on each note until you sing it in tune */
@@ -420,7 +548,7 @@ function singBeat(){
     if(f>.25&&f<.95)got.push((m-MIDI[n.d])*100);
   },end(){cur=-1;drawSing();invite()}});
 }
-$('r-yes').onclick=()=>{won();fresh();say('sing','Nice work',`Next one starts on ${nm(S.tune[0].d)}`,'good')};
+$('r-yes').onclick=()=>{const done=won();fresh();say('sing',done?'Level done!':'Nice work',`Next one starts on ${nm(S.tune[0].d)}`,'good')};
 $('r-no').onclick=()=>{$('rate').hidden=true;$('b-hear').click()};
 
 /* ---------- Controls shared by the tabs ---------- */
@@ -445,6 +573,7 @@ $('b-hint').onclick=()=>{S.hint=!S.hint;answered=false;save();hint();drawSing()}
 $('level').innerHTML=LEVELS.map((l,i)=>`<option value="${i}">Level ${i+1}: ${l.name}</option>`).join('');
 $('level').onchange=e=>{S.level=+e.target.value;fresh();drawDots()};
 function tab(t){
+  catOff();
   if(job)stop();S.tab=t;save();lit=-1;
   for(const k of['scale','read','sing']){$('p-'+k).hidden=k!==t;$('t-'+k).setAttribute('aria-selected',k===t);$('t-'+k).tabIndex=k===t?0:-1}
   idle();drawAll();

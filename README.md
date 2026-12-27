@@ -8,6 +8,8 @@ A simple web app for learning to sight sing in C major on the treble clef.
 - **Read:** name the note shown.
 - **Sing:** sing short new melodies in five levels, from Do Re Mi to the whole scale with skips.
 
+A fuzzy cat celebrates when you do well: finish a melody or a level, or name five notes in a row.
+
 Turn on the mic to see your voice on the staff and check whether you are in tune. Sound from the mic is processed on your device and is never recorded or sent anywhere. Progress is saved in your browser.
 
 ## Run it yourself
