@@ -34,7 +34,7 @@ label.tempo{display:flex;align-items:center;gap:12px;color:var(--soft);font-size
 input[type=range]{flex:1;accent-color:var(--amber);height:44px;margin:0}
 output{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600;min-width:62px;text-align:right}
 #mic{min-height:44px;font-size:15px;padding:0 14px}
-#mic[aria-pressed=true]{background:var(--good);color:#08210f}
+#mic[aria-pressed=true]{background:linear-gradient(90deg,var(--good) var(--lv,0%),#3f8f58 var(--lv,0%));color:#fff;text-shadow:0 1px 2px #0009}
 #note{margin:0 auto;max-width:968px;width:calc(100% - 32px);background:var(--raise);border-radius:14px;padding:10px 14px;font-size:15px;display:flex;gap:10px;align-items:center;flex:none}
 #note p{margin:0;flex:1}#note button{background:none;padding:0 6px;min-height:44px}
 #keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
@@ -271,35 +271,51 @@ function frame(){
 
 /* ---------- Microphone: YIN pitch detection, all on this device ---------- */
 function yin(b,sr){
-  const w=b.length>>1; let e=0; for(let i=0;i<b.length;i++)e+=b[i]*b[i];
-  if(Math.sqrt(e/b.length)<.006)return null;
-  const hi=Math.min(w-1,Math.floor(sr/70)),lo=Math.floor(sr/1000),d=new Float32Array(hi+2);d[0]=1;let sum=0;
-  for(let t=1;t<=hi+1&&t<w;t++){let q=0;for(let i=0;i<w;i++){const z=b[i]-b[i+t];q+=z*z}sum+=q;d[t]=sum?q*t/sum:1}
-  for(let t=lo;t<hi;t++)if(d[t]<.15){
-    while(t+1<hi&&d[t+1]<d[t])t++;
-    const a=d[t-1],c=d[t+1],den=a+c-2*d[t],x=t+(den?(a-c)/(2*den):0);
-    return 69+12*Math.log2(sr/x/440);
+  const w=b.length>>1,hi=Math.min(w-2,Math.floor(sr/70)),lo=Math.floor(sr/1000),d=new Float32Array(hi+2);d[0]=1;let sum=0,t=0;
+  for(let k=1;k<=hi+1;k++){let q=0;for(let i=0;i<w;i++){const z=b[i]-b[i+k];q+=z*z}sum+=q;d[k]=sum?q*k/sum:1}
+  for(let k=lo;k<hi;k++)if(d[k]<.18){t=k;while(t+1<hi&&d[t+1]<d[t])t++;break}
+  if(!t){ // breathy voices never dip that low, so take the clearest repeat if it is clear enough
+    t=lo;for(let k=lo;k<hi;k++)if(d[k]<d[t])t=k;
+    if(d[t]>.4)return null;
   }
-  return null;
+  const a=d[t-1],c=d[t+1],den=a+c-2*d[t],x=t+(den?(a-c)/(2*den):0);
+  return 69+12*Math.log2(sr/x/440);
 }
-let last={t:0,m:null};
+const FLOOR=.0012; // iPhones send a very quiet raw signal
+let last={t:0,m:null},trail=[],heardAt=0,soundAt=0;
 function listen(){
   const t=ac.currentTime;
-  if(t<quietUntil)return null;
+  if(t<quietUntil){heardAt=soundAt=t;trail=[];level(0);return null}
   if(t-last.t<.035)return last.m;
   mic.an.getFloatTimeDomainData(mic.buf);
-  return (last={t,m:yin(mic.buf,ac.sampleRate)}).m;
+  let e=0;for(const x of mic.buf)e+=x*x;e=Math.sqrt(e/mic.buf.length);
+  if(e>1e-7)soundAt=t; else if(t-soundAt>2.5&&$('note').hidden)note('The mic is on but only silence is coming through. Tap Mic on to turn it off, then tap Use mic again.');
+  level(e);
+  const m=e<FLOOR?null:yin(mic.buf,ac.sampleRate);
+  trail.push(m);if(trail.length>5)trail.shift();
+  const good=trail.filter(x=>x!=null).sort((a,b)=>a-b); // middle of the last few readings, so one glitch can't count
+  if(m!=null)heardAt=t;
+  return (last={t,m:good.length>2?good[good.length>>1]:null}).m;
 }
+/* Fills the mic button with how loud you are */
+function level(e){const v=e>0?Math.max(0,Math.min(100,(20*Math.log10(e)+62)*2.2)):0;$('mic').style.setProperty('--lv',v+'%')}
+const unheard=()=>ac.currentTime-heardAt>2.5;
+const heard=m=>{let d=0,g=99;for(let i=0;i<7;i++){const x=Math.abs(near(m,MIDI[i])-MIDI[i]);if(x<g){g=x;d=i}}return nm(d)};
 const near=(m,to)=>m+12*Math.round((to-m)/12); // any octave counts
 async function micOn(){
   wantMic=true; // iPhone refuses the mic while the page's audio is set to playback only
-  audio();
+  if(job)stop();
+  try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch{}
   try{
     if(!navigator.mediaDevices)throw 0;
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const an=ac.createAnalyser();an.fftSize=2048;
-    const src=ac.createMediaStreamSource(st);src.connect(an);
-    mic={st,an,src,buf:new Float32Array(2048)};audio();
+    // Start sound afresh: on iPhone the mic can stay silent in an engine that was started before it
+    if(ac){ac.close();ac=null;live=[];quietUntil=0}
+    audio();
+    const an=ac.createAnalyser(),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),mute=ac.createGain();an.fftSize=2048;
+    hp.type='highpass';hp.frequency.value=75;lp.type='lowpass';lp.frequency.value=1800;mute.gain.value=0;
+    const src=ac.createMediaStreamSource(st);src.connect(hp).connect(lp).connect(an).connect(mute).connect(ac.destination);
+    mic={st,an,src,buf:new Float32Array(2048)};last={t:0,m:null};trail=[];heardAt=soundAt=ac.currentTime;audio();
     st.getTracks()[0].onended=micOff;
     note('');
   }catch(e){
@@ -310,7 +326,7 @@ async function micOn(){
   }
   wantMic=false;stop();loop();
 }
-function micOff(){if(!mic)return;mic.st.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null;stop();drawAll()}
+function micOff(){if(!mic)return;mic.st.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null;level(0);stop();drawAll()}
 function note(t){$('note').hidden=!t;$('note').firstElementChild.textContent=t}
 $('note').lastElementChild.onclick=()=>note('');
 $('mic').onclick=()=>mic?micOff():micOn();
@@ -435,7 +451,7 @@ $('b-scale').onclick=()=>{
 let held=-1,heldN=0;
 function follow(p){
   const svg=$('s-scale');
-  if(p==null){dot(svg,null,null);return}
+  if(p==null){dot(svg,null,null);if(unheard())say('scale','Listening…','Sing a steady “ah”. Closer or louder if nothing happens');return}
   let m=60+(((p-60)%12)+12)%12; if(m>71.6)m=m-12<59.6?m:m-12;
   let d=0;MIDI.forEach((x,i)=>{if(Math.abs(x-m)<Math.abs(MIDI[d]-m))d=i});
   if(lit===7&&d===0){d=7;m+=12}
@@ -530,21 +546,26 @@ function finish(){
   if(ok===n){const done=won();say('sing',done?'Level done!':'Every note in tune',done&&S.level<4?'Try the next level, or tap New for another':'Tap New for another','good')}
   else say('sing',`${ok} of ${n} in tune`,ok>=n*.7?'Nearly there, sing it once more':'Tap Hear it, then try again',ok>=n*.7?'now':'miss');
 }
+const CLOSE=60; // how many hundredths of a half step off still counts
 /* Holds on each note until you sing it in tune */
 function singWait(){
-  let i=0,since=0,off=0,t0=ac.currentTime+.05;
+  let i=0,hold=0,prev=0,t0=ac.currentTime+.05;
   tone(0,t0,1.3);cur=0;drawSing();say('sing',nm(0),'Here is Do. Get ready…','now');let started=false;
   run({tick(t,p){
     if(t<t0+1.45)return;
     const n=S.tune[i],svg=$('s-sing');
     if(!started){started=true;prompt()}
-    if(p==null){off++;if(off>6){since=0;dot(svg,null,null)}return}
-    off=0;const m=near(p,MIDI[n.d]),c=(m-MIDI[n.d])*100,ok=Math.abs(c)<=45;
+    const dt=Math.min(.1,t-(prev||t));prev=t;
+    if(p==null){
+      if(t-heardAt>.3){hold=Math.max(0,hold-dt);dot(svg,null,null)}
+      if(unheard())say('sing','I can’t hear you yet','Sing a steady “ah”, louder or closer to the phone','now');
+      return;
+    }
+    const m=near(p,MIDI[n.d]),c=(m-MIDI[n.d])*100,ok=Math.abs(c)<=CLOSE;
     dot(svg,pSing[i],m,ok);
-    say('sing',S.hint?nm(n.d):ok?'Hold it':c<0?'Higher':'Lower',ok?'In tune':Math.abs(c)<150?tuneWord(c):c<0?'Your voice is below the note':'Your voice is above the note',ok?'good':'now');
-    if(!ok){since=0;return}
-    if(!since)since=t;
-    if(t-since>.35){marks[i]='ok';since=0;i++;cur=i;if(i===S.tune.length)return finish();drawSing();prompt()}
+    say('sing',ok?'Hold it':c<0?'Higher':'Lower',ok?'In tune':Math.abs(c)<150?tuneWord(c):`I hear ${heard(p)}`,ok?'good':'now');
+    hold=ok?hold+dt:Math.max(0,hold-dt*.6);
+    if(hold>.3){marks[i]='ok';hold=0;i++;cur=i;if(i===S.tune.length)return finish();drawSing();prompt()}
   },end(){cur=-1;drawSing();invite()}});
   function prompt(){say('sing',S.hint?nm(S.tune[i].d):i?'Next note':'Sing the first note','Any octave is fine','now')}
 }
@@ -555,7 +576,7 @@ function singBeat(){
   const judge=()=>{
     if(i<0||!mic)return;
     if(got.length<3){marks[i]='missed';return}
-    const c=got.sort((a,b)=>a-b)[got.length>>1];marks[i]=Math.abs(c)<=50?'ok':c<0?'low':'high';
+    const c=got.sort((a,b)=>a-b)[got.length>>1];marks[i]=Math.abs(c)<=CLOSE?'ok':c<0?'low':'high';
   };
   run({tick(t,p){
     const beat=Math.floor((t-t1)/z)+4;
@@ -568,7 +589,7 @@ function singBeat(){
     if(i<0||!mic)return;
     const n=S.tune[i],f=(b-st[i])/n.len;
     if(p==null)return dot($('s-sing'),null,null);
-    const m=near(p,MIDI[n.d]);dot($('s-sing'),pSing[i],m,Math.abs(m-MIDI[n.d])<=.5);
+    const m=near(p,MIDI[n.d]);dot($('s-sing'),pSing[i],m,Math.abs(m-MIDI[n.d])*100<=CLOSE);
     if(f>.25&&f<.95)got.push((m-MIDI[n.d])*100);
   },end(){cur=-1;drawSing();invite()}});
 }
