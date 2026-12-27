@@ -180,13 +180,13 @@ function dot(svg,p,m,ok){
 }
 
 /* ---------- Sound ---------- */
-let ac,out,live=[],quietUntil=0;
+let ac,out,live=[],quietUntil=0,wantMic=false;
 function audio(){
   if(!ac){
     ac=new (window.AudioContext||window.webkitAudioContext)();
     out=ac.createDynamicsCompressor();out.connect(ac.destination);
   }
-  try{if(navigator.audioSession)navigator.audioSession.type=mic?'play-and-record':'playback'}catch{}
+  try{if(navigator.audioSession)navigator.audioSession.type=mic||wantMic?'play-and-record':'playback'}catch{}
   if(ac.state!=='running')ac.resume();
   return ac;
 }
@@ -240,6 +240,7 @@ function listen(){
 }
 const near=(m,to)=>m+12*Math.round((to-m)/12); // any octave counts
 async function micOn(){
+  wantMic=true; // iPhone refuses the mic while the page's audio is set to playback only
   audio();
   try{
     if(!navigator.mediaDevices)throw 0;
@@ -250,9 +251,12 @@ async function micOn(){
     st.getTracks()[0].onended=micOff;
     note('');
   }catch(e){
-    note(e&&e.name==='NotFoundError'?'No microphone found. You can still sing along, then use Hear it to check yourself.':'The mic is blocked. Allow it for this site in your browser’s settings, then tap Use mic again. You can still sing along here and check yourself with Hear it.');
+    const k=e&&e.name||'';
+    note(k==='NotFoundError'?'No microphone found. You can still sing along, then use Hear it to check yourself.'
+      :k==='NotAllowedError'||!navigator.mediaDevices?'The mic is blocked. Allow it for this site in your browser’s settings, then tap Use mic again. You can still sing along here and check yourself with Hear it.'
+      :`The mic didn’t start (${k||'unknown error'}). Close other apps using it, then tap Use mic again.`);
   }
-  stop();loop();
+  wantMic=false;stop();loop();
 }
 function micOff(){if(!mic)return;mic.st.getTracks().forEach(t=>t.stop());mic.src.disconnect();mic=null;stop();drawAll()}
 function note(t){$('note').hidden=!t;$('note').firstElementChild.textContent=t}
