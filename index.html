@@ -35,6 +35,14 @@ input[type=range]{flex:1;accent-color:var(--amber);height:44px;margin:0}
 output{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600;min-width:62px;text-align:right}
 #mic{min-height:44px;font-size:15px;padding:0 14px}
 #mic[aria-pressed=true]{background:linear-gradient(90deg,var(--good) var(--lv,0%),#3f8f58 var(--lv,0%));color:#fff;text-shadow:0 1px 2px #0009}
+.tune{display:flex;gap:10px;align-items:center}
+.tune select{width:112px;flex:none;padding:0 30px 0 14px;background-position:right 12px center;font-size:16px}
+.meter{flex:1;position:relative;height:46px;background:var(--panel);border-radius:14px;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;transform:translateX(-50%)}
+.meter .zone{left:50%;background:#2c5a3b}.meter .mid{left:50%;width:2px;background:var(--good)}
+.meter .pin{width:8px;border-radius:4px;top:5px;bottom:5px;background:var(--amber);transition:left .09s linear;opacity:0}
+.meter .pin.on{opacity:1}.meter .pin.ok{background:var(--good)}
+.meter span{position:absolute;top:0;line-height:46px;font-size:14px;color:var(--soft)}.meter span:first-of-type{left:12px}.meter span:last-of-type{right:12px}
 #note{margin:0 auto;max-width:968px;width:calc(100% - 32px);background:var(--raise);border-radius:14px;padding:10px 14px;font-size:15px;display:flex;gap:10px;align-items:center;flex:none}
 #note p{margin:0;flex:1}#note button{background:none;padding:0 6px;min-height:44px}
 #keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
@@ -115,6 +123,7 @@ svg text{font-family:inherit;text-anchor:middle;font-weight:600}
 <section id="p-scale" role="tabpanel" aria-labelledby="t-scale">
   <div class="sheet"><svg id="s-scale" role="group" aria-label="C major scale on the treble staff"></svg></div>
   <div class="say" id="y-scale" aria-live="polite"><b></b><span></span></div>
+  <div class="tune" hidden></div>
   <div class="seg names" role="group" aria-label="Note names"></div>
   <label class="tempo">Speed <input type="range" class="bpm" id="bpm1" min="40" max="120" step="5"><output></output></label>
   <button class="main" id="b-scale">Play the scale</button>
@@ -133,6 +142,7 @@ svg text{font-family:inherit;text-anchor:middle;font-weight:600}
   <div class="sheet"><svg id="s-sing" role="img" aria-label="Melody to sing"></svg></div>
   <div class="say" id="y-sing" aria-live="polite"><b></b><span></span></div>
   <div id="rate" class="row" hidden><button id="r-no">Not yet</button><button id="r-yes">I got it</button></div>
+  <div class="tune" hidden></div>
   <div id="dots"></div>
   <div class="seg" id="pace" role="group" aria-label="Pace" hidden><button data-v="wait">Wait for me</button><button data-v="beat">Keep the beat</button></div>
   <div class="row"><button id="b-do">Hear Do</button><button id="b-hear">Hear it</button><button id="b-new">New</button></div>
@@ -167,7 +177,7 @@ const BARS=[[1,1,1,1],[2,1,1],[1,1,2],[2,2]], LAST=[[1,1,2],[2,2],[4]], GOAL=5;
 
 /* ---------- Saved settings ---------- */
 const KEY='sight-singing-1';
-let S={tab:'scale',names:'solfege',bpm:70,level:0,pace:'wait',hint:false,best:0,clean:[0,0,0,0,0],miss:[0,0,0,0,0,0,0,0],tune:null};
+let S={tab:'scale',names:'solfege',bpm:70,level:0,pace:'wait',ease:'easy',hint:false,best:0,clean:[0,0,0,0,0],miss:[0,0,0,0,0,0,0,0],tune:null};
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const nm=(d,k=S.names)=>NAMES[k][d];
@@ -429,6 +439,17 @@ $('kit').onclick=()=>{if(job)stop();cheer()};
 document.querySelector('#who .paw').onclick=smack;
 addEventListener('pointerdown',e=>{if($('cat').classList.contains('on')&&!e.target.closest('.paw,#kit'))catOff()});
 
+/* ---------- Flat or sharp meter. EASE is how far off still counts, in hundredths of a half step; the meter spans 200 each way. ---------- */
+const EASE={easy:75,medium:50,strict:25};
+const near0=c=>Math.abs(c)<=EASE[S.ease];
+all('.tune').forEach((e,i)=>{
+  e.innerHTML=`<div class="meter" aria-hidden="true"><i class="zone"></i><i class="mid"></i><span>Flat</span><span>Sharp</span><i class="pin"></i></div><select id="ease${i}" aria-label="How close you need to be"><option value="easy">Easy</option><option value="medium">Medium</option><option value="strict">Strict</option></select>`;
+  e.lastElementChild.onchange=x=>{S.ease=x.target.value;save();ease()};
+});
+function ease(){if(!EASE[S.ease])S.ease='easy';all('.tune select').forEach(e=>e.value=S.ease);all('.zone').forEach(e=>e.style.width=EASE[S.ease]/2+'%')}
+ease();
+function needle(c){for(const e of all('.pin')){e.className=c==null?'pin':near0(c)?'pin on ok':'pin on';if(c!=null)e.style.left=Math.max(2,Math.min(98,50+c/4))+'%'}}
+
 /* ---------- Scale tab ---------- */
 let lit=-1,pScale;
 function drawScale(){
@@ -451,17 +472,17 @@ $('b-scale').onclick=()=>{
 let held=-1,heldN=0;
 function follow(p){
   const svg=$('s-scale');
-  if(p==null){dot(svg,null,null);if(unheard())say('scale','Listening…','Sing a steady “ah”. Closer or louder if nothing happens');return}
+  if(p==null){dot(svg,null,null);needle(null);if(unheard())say('scale','Listening…','Sing a steady “ah”. Closer or louder if nothing happens');return}
   let m=60+(((p-60)%12)+12)%12; if(m>71.6)m=m-12<59.6?m:m-12;
   let d=0;MIDI.forEach((x,i)=>{if(Math.abs(x-m)<Math.abs(MIDI[d]-m))d=i});
   if(lit===7&&d===0){d=7;m+=12}
   const c=(m-MIDI[d])*100;
   if(d===held)heldN++;else{held=d;heldN=0}
   if(heldN===4&&d!==lit){lit=d;drawScale()}
-  if(heldN>=4)say('scale',nm(d),tuneWord(c),Math.abs(c)<=35?'good':'now');
-  dot(svg,pScale&&pScale[d],m,Math.abs(c)<=35);
+  if(heldN>=4)say('scale',nm(d),tuneWord(c),near0(c)?'good':'now');needle(c);
+  dot(svg,pScale&&pScale[d],m,near0(c));
 }
-const tuneWord=c=>Math.abs(c)<=35?'In tune':c<0?'A little low, slide up':'A little high, slide down';
+const tuneWord=c=>near0(c)?Math.abs(c)<=20?'Right on':c<0?'Close, just a touch flat':'Close, just a touch sharp':c<0?'A little flat, slide up':'A little sharp, slide down';
 
 /* ---------- Read tab ---------- */
 let q=4,qCol='',streak=0,wrong=false,lock=0;
@@ -541,12 +562,12 @@ $('b-sing').onclick=()=>{
   $('b-sing').textContent='Stop';
 };
 function finish(){
-  const ok=marks.filter(x=>x==='ok').length,n=S.tune.length;
+  const n=S.tune.length,count=k=>marks.filter(x=>x===k).length,ok=count('ok'),fl=count('flat'),sh=count('sharp');
+  const lean=fl>sh?'You leaned flat, so aim a bit higher':sh>fl?'You leaned sharp, so aim a bit lower':'Tap Hear it, then try again';
   stop();answered=true;drawSing();
   if(ok===n){const done=won();say('sing',done?'Level done!':'Every note in tune',done&&S.level<4?'Try the next level, or tap New for another':'Tap New for another','good')}
-  else say('sing',`${ok} of ${n} in tune`,ok>=n*.7?'Nearly there, sing it once more':'Tap Hear it, then try again',ok>=n*.7?'now':'miss');
+  else say('sing',`${ok} of ${n} in tune`,lean,ok>=n*.7?'now':'miss');
 }
-const CLOSE=60; // how many hundredths of a half step off still counts
 /* Holds on each note until you sing it in tune */
 function singWait(){
   let i=0,hold=0,prev=0,t0=ac.currentTime+.05;
@@ -557,13 +578,13 @@ function singWait(){
     if(!started){started=true;prompt()}
     const dt=Math.min(.1,t-(prev||t));prev=t;
     if(p==null){
-      if(t-heardAt>.3){hold=Math.max(0,hold-dt);dot(svg,null,null)}
+      if(t-heardAt>.3){hold=Math.max(0,hold-dt);dot(svg,null,null);needle(null)}
       if(unheard())say('sing','I can’t hear you yet','Sing a steady “ah”, louder or closer to the phone','now');
       return;
     }
-    const m=near(p,MIDI[n.d]),c=(m-MIDI[n.d])*100,ok=Math.abs(c)<=CLOSE;
-    dot(svg,pSing[i],m,ok);
-    say('sing',ok?'Hold it':c<0?'Higher':'Lower',ok?'In tune':Math.abs(c)<150?tuneWord(c):`I hear ${heard(p)}`,ok?'good':'now');
+    const m=near(p,MIDI[n.d]),c=(m-MIDI[n.d])*100,ok=near0(c);
+    dot(svg,pSing[i],m,ok);needle(c);
+    say('sing',ok?'Hold it':c<0?'Higher':'Lower',Math.abs(c)<150?tuneWord(c):`I hear ${heard(p)}`,ok?'good':'now');
     hold=ok?hold+dt:Math.max(0,hold-dt*.6);
     if(hold>.3){marks[i]='ok';hold=0;i++;cur=i;if(i===S.tune.length)return finish();drawSing();prompt()}
   },end(){cur=-1;drawSing();invite()}});
@@ -576,7 +597,7 @@ function singBeat(){
   const judge=()=>{
     if(i<0||!mic)return;
     if(got.length<3){marks[i]='missed';return}
-    const c=got.sort((a,b)=>a-b)[got.length>>1];marks[i]=Math.abs(c)<=CLOSE?'ok':c<0?'low':'high';
+    const c=got.sort((a,b)=>a-b)[got.length>>1];marks[i]=near0(c)?'ok':c<0?'flat':'sharp';
   };
   run({tick(t,p){
     const beat=Math.floor((t-t1)/z)+4;
@@ -588,8 +609,8 @@ function singBeat(){
     while(i+1<S.tune.length&&b>=st[i+1]){judge();i++;got=[];cur=i;drawSing();say('sing',S.hint?nm(S.tune[i].d):'Sing',`Beat ${st[i]%4+1}`,'now')}
     if(i<0||!mic)return;
     const n=S.tune[i],f=(b-st[i])/n.len;
-    if(p==null)return dot($('s-sing'),null,null);
-    const m=near(p,MIDI[n.d]);dot($('s-sing'),pSing[i],m,Math.abs(m-MIDI[n.d])*100<=CLOSE);
+    if(p==null){needle(null);return dot($('s-sing'),null,null)}
+    const m=near(p,MIDI[n.d]);needle((m-MIDI[n.d])*100);dot($('s-sing'),pSing[i],m,near0((m-MIDI[n.d])*100));
     if(f>.25&&f<.95)got.push((m-MIDI[n.d])*100);
   },end(){cur=-1;drawSing();invite()}});
 }
@@ -599,7 +620,7 @@ $('r-no').onclick=()=>{$('rate').hidden=true;$('b-hear').click()};
 /* ---------- Controls shared by the tabs ---------- */
 function idle(){
   $('b-scale').textContent='Play the scale';$('b-hear').textContent='Hear it';$('b-sing').textContent='Sing it';
-  $('mic').textContent=mic?'Mic on':'Use mic';$('mic').setAttribute('aria-pressed',!!mic);$('pace').hidden=!mic;
+  $('mic').textContent=mic?'Mic on':'Use mic';$('mic').setAttribute('aria-pressed',!!mic);$('pace').hidden=!mic;all('.tune').forEach(e=>e.hidden=!mic);needle(null);
   if(S.tab==='scale'&&lit<0)scaleIntro();
 }
 function scaleIntro(){say('scale','C major',mic?'Sing, and watch your voice on the staff':'Tap any note to hear it, then sing it back')}
